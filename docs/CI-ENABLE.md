@@ -17,7 +17,7 @@
 
 ~~~bash
 mcode-tools connector call connector__github__actions_list \
-  --args '{"owner":"OWNER","repo":"classcope","method":"list_workflow_runs"}'
+  --args '{"owner":"ganx1np","repo":"classcope","method":"list_workflow_runs"}'
 ~~~
 
 预期：`list_workflows → total_count: 1`；`list_workflow_runs` 里最新一条
@@ -28,10 +28,10 @@ mcode-tools connector call connector__github__actions_list \
 用来推送的 GitHub App **没有** `.github/workflows/` 的写权限。两条路都实测过：
 
 ~~~text
-POST https://api.github.com/repos/OWNER/classcope/git/trees
+POST https://api.github.com/repos/ganx1np/classcope/git/trees
 403 Resource not accessible by integration
 
-PUT https://api.github.com/repos/OWNER/classcope/contents/.github/workflows/ci.yml
+PUT https://api.github.com/repos/ganx1np/classcope/contents/.github/workflows/ci.yml
 403 Resource not accessible by integration
 ~~~
 
@@ -51,7 +51,7 @@ GitHub 对 `.github/workflows/` 单独设限：普通 contents 权限写不进�
 ## 怎么改（网页，3 分钟）
 
 1. 直接打开编辑页：
-   <https://github.com/OWNER/classcope/edit/main/.github/workflows/ci.yml>
+   <https://github.com/ganx1np/classcope/edit/main/.github/workflows/ci.yml>
    （不用再走 Add file → Create new file —— 文件已经在正式位置了）
 2. 改内容。**改完先自查**（见下一节），别把 YAML 改坏了再提交。
 3. 页面底部 **Commit changes**：
@@ -118,7 +118,7 @@ gh run list --limit 5
 
 ~~~bash
 mcode-tools connector call connector__github__actions_list \
-  --args '{"owner":"OWNER","repo":"classcope","method":"list_workflows"}'
+  --args '{"owner":"ganx1np","repo":"classcope","method":"list_workflows"}'
 ~~~
 
 ## 跑红了先看哪一格
@@ -161,5 +161,6 @@ mcode-tools connector call connector__github__actions_list \
 ~~~
 
 **没有 `npm install`** —— 这个项目零运行时依赖，
-`playwright` 只是 devDependency（给 probe/sync/record 用），测试根本不需要它。
+`playwright` 只是 devDependency，**仓库代码并不 import 它**（浏览器相关命令走 Node 内置
+WebSocket 直连 DevTools）；测试根本不需要它。
 所以 CI 又快又不会因为装浏览器而红。

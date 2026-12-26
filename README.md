@@ -6,7 +6,7 @@
 
 实验室 / 高校学习平台的自动化工具与机制研究工具包。**技术分享项目，非商业产品。**
 
-目标：把「环境自检 -> 登录 -> 平台能力探测 -> 题库同步 -> 本地速刷」这条链路做成
+目标：把「环境自检 -> 平台能力探测 -> 配方检查 -> 本地速刷」这条链路做成
 **任何人 clone 下来就能跑**的工程，并让任何人用**最小代价**接一个陌生平台。
 
 **这个项目的主路径不是「给每个平台手写一个适配器」，
@@ -40,6 +40,10 @@ cd classcope
 node bin/classcope.mjs doctor   # 第一步永远是自检：环境不满足就别往下走
 ~~~
 
+> **环境要求**：**Node ≥ 18.15**（`package.json` 的 `engines`；CI 在 node 18 / 20 / 22 上跑测试）。
+> 要接浏览器或真实平台的命令（`capture --live` / `progress` / `exam --driver cdp`）需要 **Node ≥ 22** ——
+> 全局 `WebSocket` 从 Node 22 才有（`lib/cdp.mjs` 用它直连 DevTools 协议，仍然零第三方依赖）。
+
 > **零运行时依赖**：不需要 `npm install` 就能跑。
 > 只有需要连真实浏览器的命令（如 `capture --live` / `progress` / `exam --driver cdp`）才依赖外部浏览器；
 > `doctor` 会提示安装 Chrome/Edge 或 `playwright`（devDependency）。
@@ -53,10 +57,10 @@ node bin/classcope.mjs doctor   # 第一步永远是自检：环境不满足就�
 | `probe` | ✅ 跑通 | 能力矩阵（当前读适配器声明，非实时探测） |
 | `platforms` | ✅ 跑通 | 已知平台与站点 |
 | 契约测试 | ✅ 跑通 | `node test/doctor.test.mjs`（13 项断言） |
-| `login` | ⬜ 占位 | 待接 Playwright + 扫码/验证码交互 |
-| `sync` | ⬜ 占位 | 待接题库抽取与三道入库闸门 |
-| `drill` | ⬜ 占位 | 可复用独立发布的题库速刷面板 |
-| `record` | ⬜ 占位 | 待接 Playwright trace / 视频 / 计时 |
+| `login` | ⬜ **未实现（占位）** | 没有这个命令：待接扫码/验证码交互 |
+| `sync` | ⬜ **未实现（占位）** | 没有这个命令：待接题库抽取与三道入库闸门 |
+| `drill` | ⬜ **未实现（占位）** | 没有这个命令：可复用独立发布的题库速刷面板 |
+| `record` | ⬜ **未实现（占位）** | 没有这个命令：待接 trace / 视频 / 计时 |
 | `bank` | ✅ 跑通 | 本地题库统计与检索（零 AI 依赖） |
 | `answer` | ✅ 跑通 | lookup / byok / hybrid 三引擎作答 |
 | `engine` | ✅ 跑通 | 查看与设置引擎配置（Key 只走环境变量） |
@@ -77,6 +81,7 @@ node bin/classcope.mjs doctor   # 第一步永远是自检：环境不满足就�
 | 考试闭环测试 | ✅ 跑通 | `node test/exam.test.mjs`（84 项断言） |
 | `capture --live` | ✅ 跑通 | 抓包交互向导：接浏览器 → 五步提示 → 出草稿 + 人工确认清单 |
 | 抓包向导测试 | ✅ 跑通 | `node test/capture-wizard.test.mjs`（46 项断言） |
+| CLI 入口冒烟测试 | ✅ 跑通 | `node test/cli-smoke.test.mjs`（39 项断言）：从 `bin/classcope.mjs` 实际执行 `exam --driver fixture` 离线演练（退出码 0）、未知命令非零退出、阶段下一步的命令名不能拼错；单测只 import lib/ 时抓不到命令分发层的错 |
 | 视频进度上报 | ✅ 端点抓实 | 学习通真播 75 秒实测节奏与裁决信号；上报端点与参数保存在配方 `pushProgress`（`verified=true`），可用于向平台上报学习进度（非只读能力，见下方风险说明） |
 | 视频进度回读 | ✅ 跑通 | 回读位定位：cards 接口 `mArg.attachments[].playTime`（明文、毫秒） |
 | `progress` 命令 | ✅ 跑通 | 借浏览器会话读回学习进度：配方驱动、该命令本身只回读、变量缺失不发请求（仓库另含 L2 写回配方与 `example` 适配器的 `pushProgress()` 实现） |
@@ -84,6 +89,9 @@ node bin/classcope.mjs doctor   # 第一步永远是自检：环境不满足就�
 | `doctor --state` | ✅ 跑通 | L4 阶段层：现在该做哪一步、缺哪个前置 |
 | 题库格式 v1.1 | ✅ 跑通 | 增加分值 / 章节 / 知识点 / 难度 / 图片 / 解析 / 标签 |
 | CI | ✅ 已启用并跑绿 | node 18/20/22 矩阵 + **零依赖**；远端 workflow 解析正常，最近几次 run 全绿（**踩过一次坑：一行 YAML 让整个 workflow 静默失效**，见 [docs/CI-ENABLE.md](docs/CI-ENABLE.md)） |
+
+> `login` / `sync` / `drill` / `record` **尚未实现**：程序里没有这四个子命令，
+> 敲了会打印「未知命令 X」并以**非零退出码**结束。下文「命令面」一节按同一口径标注。
 
 > 数据来源 / 驱动源 / 依赖 / 持续动力：见 **docs/DATA-AND-DRIVERS.md**
 
@@ -110,12 +118,20 @@ node bin/classcope.mjs doctor   # 第一步永远是自检：环境不满足就�
 | `classcope exam <platform>` | 五段式考试闭环（--driver cdp\|fixture --plan <答案表>） | 回读不一致 → 判失败并阻断归档 |
 | `classcope progress <platform>` | 学习进度回读（--var k=v --port 9333，只读） | 缺哪些变量 / 会话是否失效，都说清楚 |
 | `classcope reverify` | 待复验清单：哪些槽位还没在线实测 | 缺什么条件 / 怎么复验 / 复验后改哪里 |
-| `classcope login <platform>` | 登录并落盘会话（扫码/验证码交还用户） | 提示需要人工介入 |
-| `classcope sync <platform>` | 同步题库到本地（只读增量） | - |
-| `classcope drill <platform>` | 本地速刷（题面 + 答案 + 置信度 + 依据） | - |
-| `classcope record <platform>` | 录制回放素材（trace / 视频 / 请求响应 / 计时） | - |
 
-**典型顺序：doctor -> login -> probe -> sync -> drill -> record**
+### 未实现的占位命令
+
+下面四个命令**程序里没有实现**（早期计划里列过，一直是占位）：现在敲它们会打印
+「未知命令 X」并以**非零退出码**结束，不会静默打印帮助。相近的**已实现**能力在别处：
+
+| 命令（未实现） | 计划中的作用 | 现在用什么 |
+|---|---|---|
+| `classcope login <platform>` | 登录并落盘会话（扫码/验证码交还用户） | `classcope capture --live` 连上你手动登录的浏览器；`classcope progress` / `classcope exam --driver cdp` 复用同一会话 |
+| `classcope sync <platform>` | 同步题库到本地（只读增量） | `classcope exam <platform>` 的 s4 阶段抽题面（离线演练：`--driver fixture`） |
+| `classcope drill <platform>` | 本地速刷（题面 + 答案 + 置信度 + 依据） | `classcope bank` 检索 + `classcope answer` 作答 |
+| `classcope record <platform>` | 录制回放素材（trace / 视频 / 请求响应 / 计时） | `classcope exam` 的五段式报告（各阶段裁决信号 + 归档结论） |
+
+**典型顺序：doctor -> probe -> detect -> check -> phases -> exam（先 `--driver fixture` 离线演练）-> bank -> answer**
 
 ## 为什么先 doctor
 
@@ -635,7 +651,8 @@ Issue 模板里有「新平台适配请求」，点一下就能生成骨架。
 ## CI 说明
 
 CI **已在远端启用并跑绿**：node 18 / 20 / 22 三格矩阵 + **零依赖**
-（不需要 `npm install`），含 `npm test`（13 个测试文件 / 597 项断言）。
+（不需要 `npm install`），含 `npm test`（14 个测试文件 / 636 项断言）。
+三格跑的是测试套件；**接浏览器的命令要 Node ≥ 22**（全局 `WebSocket` 从 22 才有）。
 远端 `.github/workflows/ci.yml` 已引用 `bin/classcope.mjs`；兼容入口 `bin/labkit.mjs`
 在确认远端 workflow 更新后已删除。
 
@@ -644,7 +661,7 @@ CI **已在远端启用并跑绿**：node 18 / 20 / 22 三格矩阵 + **零依�
 `403 Resource not accessible by integration`）。GitHub 对这个目录单独设限。
 
 > **改 workflow 的流程**（约 3 分钟）：网页打开
-> <https://github.com/OWNER/classcope/edit/main/.github/workflows/ci.yml> →
+> <https://github.com/ganx1np/classcope/edit/main/.github/workflows/ci.yml> →
 > 改 → **Commit directly to the main branch**。
 > 完整步骤、验证方法与排错表见 **docs/CI-ENABLE.md**。
 

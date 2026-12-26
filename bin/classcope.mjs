@@ -515,6 +515,20 @@ function cmdPhases(f) {
   return 0;
 }
 
+/** 已实现的子命令（帮助与「未知命令」提示共用一份，避免两处漂移）。 */
+const COMMANDS = [
+  "doctor", "probe", "platforms", "bank", "answer", "engine", "serve",
+  "adapter", "detect", "check", "capture", "phases", "exam", "progress", "reverify"
+];
+
+/**
+ * 尚未实现的占位命令：程序里**没有**这四个子命令。
+ *
+ * 敲了会提示「未知命令」并以非零退出 —— 不再静默打印帮助然后退出 0。
+ * README 与 --help 都按这份名单标注，免得被当成现成的主流程。
+ */
+const PLACEHOLDERS = ["login", "sync", "drill", "record"];
+
 const cmd = args[0] || "help";
 const rest = args.slice(1);
 
@@ -549,7 +563,7 @@ if (cmd === "doctor") {
   process.exit(await cmdAdapter(rest));
 } else if (cmd === "serve") {
   process.exit(await cmdServe(rest));
-} else {
+} else if (cmd === "help" || cmd === "--help" || cmd === "-h") {
   console.log("classcope —— 实验室/高校学习平台自动化研究工具包");
   console.log("");
   console.log("  classcope doctor            环境自检（四层：运行时/浏览器/登录态/平台可达）");
@@ -562,16 +576,41 @@ if (cmd === "doctor") {
   console.log("  classcope adapter           适配器契约自检（login / fetchBank / verify）");
   console.log("  classcope detect            平台指纹侦测（离线打分，排出候选配方）");
   console.log("  classcope check <recipe>    检查配方的端点是否真的存在（需 --base-url）");
+  console.log("  classcope capture <抓包>    抓包 → 配方草稿（--live 是交互向导）");
   console.log("  classcope phases            打印 s0~s9 操作阶段契约（--state <file> 评估当前进度）");
   console.log("  classcope exam <platform>    五段式考试闭环（--driver cdp|fixture --plan <答案表>）");
   console.log("  classcope progress <platform> 学习进度回读（--var k=v --port 9333，只读）");
-  console.log("  classcope reverify         待复验清单：verified=false 的槽位缺什么条件、怎么复验");
+  console.log("  classcope reverify          待复验清单：verified=false 的槽位缺什么条件、怎么复验");
   console.log("");
-  console.log("  典型顺序：doctor -> probe -> bank -> answer -> serve");
+  console.log("  " + C.yellow + "未实现的占位命令（当前不可用，敲了会提示「未知命令」并非零退出）：" + C.reset);
+  console.log("    login    登录并落盘会话（待接扫码/验证码交互）");
+  console.log("    sync     同步题库到本地（待接题库抽取与入库闸门）");
+  console.log("    drill    本地速刷面板（待接独立发布）");
+  console.log("    record   录制回放素材（待接 trace / 视频 / 计时）");
+  console.log("");
+  console.log("  典型顺序：doctor -> probe -> detect -> check -> phases -> exam（先 --driver fixture 离线演练）-> bank -> answer");
   console.log("  考试闭环：exam（抽题 -> 作答写入 -> 落库提交 -> 回读校验，回读握否决权）");
   console.log("");
   console.log("  操作秩序：s0~s9 阶段契约见 classcope phases —— 顺序固定，回读握否决权");
   console.log("");
   console.log("  三种引擎：lookup（纯本地，无需 AI）/ byok（你自己的 Key）/ hybrid（本地优先）");
   process.exit(0);
+} else {
+  // 未知命令：给出提示并以非零退出。
+  // 原来这里静默打印帮助还退出 0 —— 调用方以为命令跑成功了，其实什么都没干。
+  console.log("");
+  if (String(cmd).startsWith("-")) {
+    console.log(C.red + "未知选项：" + cmd + C.reset);
+  } else {
+    console.log(C.red + "未知命令：" + cmd + C.reset
+      + (PLACEHOLDERS.indexOf(cmd) >= 0
+        ? C.yellow + "（这是尚未实现的占位命令，当前不可用）" + C.reset : ""));
+  }
+  console.log("");
+  console.log("  已实现的命令：");
+  console.log("    " + COMMANDS.join(" / "));
+  console.log("");
+  console.log(C.dim + "  完整说明：classcope --help" + C.reset);
+  console.log("");
+  process.exit(2);
 }

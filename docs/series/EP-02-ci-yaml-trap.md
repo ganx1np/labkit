@@ -209,10 +209,10 @@ ok(text.indexOf("npm test") >= 0, f + " 跑了测试");
 改好文件之后，push 的时候撞了墙：
 
 ~~~text
-POST https://api.github.com/repos/OWNER/classcope/git/trees
+POST https://api.github.com/repos/ganx1np/classcope/git/trees
 403 Resource not accessible by integration
 
-PUT https://api.github.com/repos/OWNER/classcope/contents/.github/workflows/ci.yml
+PUT https://api.github.com/repos/ganx1np/classcope/contents/.github/workflows/ci.yml
 403 Resource not accessible by integration
 ~~~
 

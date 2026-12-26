@@ -185,7 +185,7 @@ doctor 从此不只是「环境好不好」，而是「**现在该做哪一步�
 | L1 浏览器 | Chrome/Edge 可执行文件 | 至少命中 1 个 | 安装浏览器或 npx playwright install chromium |
 | L1 浏览器 | Playwright 依赖 | 可 resolve | npm i -D playwright |
 | L1 浏览器 | 已有 CDP 会话 | 9333 端口可连 | 未连上属正常，可用 --launch 自动拉起 |
-| L2 登录态 | storage_state 存在且新鲜 | 找到 state/*.json | 提示先跑 login |
+| L2 登录态 | storage_state 存在且新鲜 | 找到 state/*.json | 提示用 `capture --live` 借你已登录的浏览器，或自行把 storage_state 放进 state/ |
 | L3 平台 | 目标站点可达 | HTTPS 握手成功 | 提示可能需校园网/VPN，可用 --skip-network 跳过 |
 
 输出是**一张表 + 一句结论 + 每条 FAIL/WARN 的可复制修复命令**，
@@ -228,7 +228,11 @@ verify(ctx)    -> 回读平台状态并给出 mismatches（唯一裁决者）
 现象 -> 最小复现 -> 抓包/源码对照 -> 根因 -> 修复 -> 可迁移原理
 ~~~
 
-### 6.1 素材自动化（classcope record）
+### 6.1 素材自动化（计划中：`classcope record` 尚未实现）
+
+> ⚠️ `classcope record` **是未实现的占位命令**：下面这张表是素材自动化的**计划**，
+> 不是现成命令的用法。目前素材靠手工整理：`classcope exam` 的五段式报告
+> + `adapters/<p>/NOTES.md` 踩坑笔记。
 
 | 素材 | 来源 | 用途 |
 |---|---|---|

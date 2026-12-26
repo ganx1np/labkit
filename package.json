@@ -12,7 +12,7 @@
   "scripts": {
     "doctor": "node bin/classcope.mjs doctor",
     "probe": "node bin/classcope.mjs probe",
-    "test": "node test/doctor.test.mjs && node test/engine.test.mjs && node test/adapter.test.mjs && node test/detect.test.mjs && node test/phases.test.mjs && node test/capture.test.mjs && node test/exam.test.mjs && node test/capture-wizard.test.mjs && node test/video-progress.test.mjs && node test/progress.test.mjs && node test/zhihuishu-progress.test.mjs && node test/reverify.test.mjs && node test/workflow-yaml.test.mjs",
+    "test": "node test/doctor.test.mjs && node test/engine.test.mjs && node test/adapter.test.mjs && node test/detect.test.mjs && node test/phases.test.mjs && node test/capture.test.mjs && node test/exam.test.mjs && node test/capture-wizard.test.mjs && node test/video-progress.test.mjs && node test/progress.test.mjs && node test/zhihuishu-progress.test.mjs && node test/reverify.test.mjs && node test/workflow-yaml.test.mjs && node test/cli-smoke.test.mjs",
     "serve": "node bin/classcope.mjs serve"
   },
   "keywords": [
