@@ -1,0 +1,25 @@
+{
+  "id": "zhihuishu",
+  "name": "智慧树 在线学堂",
+  "homepage": "https://onlineexamh5new.zhihuishu.com",
+  "level": "L3",
+  "caps": {
+    "login": true,
+    "scan-login": true,
+    "captcha": true,
+    "bank-fetch": true,
+    "write-back": true,
+    "grade-feedback": false,
+    "progress-read": false,
+    "progress-write": false,
+    "exam-read": true,
+    "certificate": false
+  },
+  "notes": [
+    "扫码登录 + 图形验证码，属人机验证，必须交还用户",
+    "逐题保存接口 saveStudentAnswer；逐题调用返回 200 即落库成功",
+    "校验金标准：刷新页面读服务端恢复的选中态，与答案表逐题比对",
+    "成绩需老师批改后发放，平台不即时出分",
+    "答案来源：权威检索优先 -> 教材推导兜底 -> 逐题标注置信度与依据"
+  ]
+}

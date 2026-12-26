@@ -1,0 +1,23 @@
+{
+  "id": "_template",
+  "name": "平台名称（改成你要适配的平台）",
+  "homepage": "https://example.edu.cn",
+  "level": "L0",
+  "caps": {
+    "login": false,
+    "scan-login": false,
+    "captcha": false,
+    "bank-fetch": false,
+    "write-back": false,
+    "grade-feedback": false,
+    "progress-read": false,
+    "progress-write": false,
+    "exam-read": false,
+    "certificate": false
+  },
+  "notes": [
+    "必填：登录入口、会话落盘路径",
+    "必填：题面抓取方式（接口优先，DOM 次之）",
+    "必填：能力声明（caps），框架据此决定 UI 显示到哪一级"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "itest",
+  "name": "iTEST 智能测评云",
+  "homepage": "https://itestcloud.unipus.cn",
+  "level": "L3",
+  "caps": {
+    "login": true,
+    "scan-login": false,
+    "captcha": false,
+    "bank-fetch": true,
+    "write-back": false,
+    "grade-feedback": false,
+    "progress-read": false,
+    "progress-write": false,
+    "exam-read": true,
+    "certificate": false
+  },
+  "notes": [
+    "登录页有 #agreement 服务协议勾选框，不勾必失败；按钮文字「登 录」有空格",
+    "首次点进入考试才开始计时；进入后禁止刷新/重开/重复进入",
+    "听力：真实音频地址来自接口响应，不从 DOM 抠；下载需带 Cookie，否则 403",
+    "转写链路：upload_temp_url -> listen_audio，按 section 缓存避免重复转写",
+    "作文富文本必须 click + insertText，fill 会失效",
+    "成绩待发布，需要外部定时任务查分"
+  ]
+}

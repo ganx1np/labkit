@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary
+
+# 换行符统一为 LF：Windows clone 出来的仓库也不会污染 diff

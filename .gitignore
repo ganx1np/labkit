@@ -1,0 +1,12 @@
+node_modules/
+state/
+secrets/
+artifacts/
+*.log
+.DS_Store
+
+# 本地配置：可能含端口访问令牌，绝不提交
+classcope.config.json
+
+# 原始抓包文件：含 Cookie / token / 学号，绝不提交
+*.har

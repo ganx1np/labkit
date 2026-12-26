@@ -1,0 +1,36 @@
+name: 新平台适配请求
+description: 想让 classcope 支持某个学习平台？在这里提，模板会帮你生成适配器骨架。
+labels: ["adapter-request"]
+body:
+  - type: input
+    id: platform
+    attributes:
+      label: 平台名称与站点
+      placeholder: "例：某某大学学习通 / https://xxx.edu.cn"
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: 期望支持到哪一级
+      options:
+        - L0 只读速刷
+        - L1 带落库速刷
+        - L2 进度闭环
+        - L3 考试闭环
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: 已确认的平台事实
+      description: "登录方式、是否有题库接口、是否有判分反馈、成绩是否即时出"
+    validations:
+      required: true
+  - type: textarea
+    id: traps
+    attributes:
+      label: 踩过的坑
+      description: "按钮文字带空格、必须先勾协议、参数在 URL 而不在 body ……"
+    validations:
+      required: false

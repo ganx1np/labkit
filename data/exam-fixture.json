@@ -1,0 +1,41 @@
+{
+  "_note": "自造演练数据（仓库不含任何平台真实内容）。用来离线跑通五段式链路：classcope exam chaoxing --driver fixture --fixture data/exam-fixture.json。writeBack / readBack 可以故意写错，用来演示否决权。",
+  "questions": [
+    {
+      "id": "demo-1",
+      "stem": "密闭空间内作业时，首要的安全原则是？",
+      "kind": "single",
+      "options": [
+        { "key": "A", "text": "加快作业速度尽快完成" },
+        { "key": "B", "text": "先通风检测再进入并全程监护" },
+        { "key": "C", "text": "降低照明以节省电量" },
+        { "key": "D", "text": "由一人独自进入即可" }
+      ]
+    },
+    {
+      "id": "demo-2",
+      "stem": "下列哪些属于实验室个人防护装备？",
+      "kind": "multi",
+      "options": [
+        { "key": "A", "text": "护目镜" },
+        { "key": "B", "text": "防护手套" },
+        { "key": "C", "text": "实验服" },
+        { "key": "D", "text": "拖鞋" }
+      ]
+    },
+    {
+      "id": "demo-3",
+      "stem": "进入实验室必须佩戴护目镜。",
+      "kind": "judge",
+      "options": [
+        { "key": "A", "text": "正确" },
+        { "key": "B", "text": "错误" }
+      ]
+    }
+  ],
+  "answers": {
+    "demo-1": "B",
+    "demo-2": ["A", "B", "C"],
+    "demo-3": "正确"
+  }
+}

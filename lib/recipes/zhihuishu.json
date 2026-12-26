@@ -1,0 +1,364 @@
+{
+  "id": "zhihuishu",
+  "name": "智慧树（在线学堂）",
+  "family": "zhihuishu",
+  "confidence": "high",
+  "verifiedAt": "2026-12-24",
+  "note": "基于实战记录整理：落库 saveStudentAnswer 逐题保存实测返回 200；校验金标准是刷新页面读服务端恢复的选中态。2026-12-24 复盘：整条闭环其实**已经跑通**（saveStudentAnswer 200 → submit 200『提交成功』→ 试卷正在批阅中），回读也基本对上 —— 上一版报告写 ok:0 是**比对器 bug**（option id 一边是数字一边是字符串），真正答错的只有第 1 题（多选题被当成单选，四个选项全勾上）。再复盘：当前暂无可开考试窗口，因此五段式命令用到的**交卷与回读两个槽位至今没有完整 URL 留痕** → verified=false。**这是铁律 R1 生效的结果，不是 bug**：等一次带完整 URL 的交卷抓包，这两个槽位才允许变 true。",
+  "evidence": {
+    "hosts": [
+      "onlineexamh5new.zhihuishu.com",
+      "taurusexam-api.zhihuishu.com",
+      "studentexam-api.zhihuishu.com"
+    ],
+    "hostSuffixes": [
+      "zhihuishu.com"
+    ],
+    "pathPrefixes": [
+      "/taurusExam/gateway/t/v1/",
+      "/studentExam/gateway/t/v1/answer/"
+    ],
+    "observedPathSuffixes": [
+      "v1/ulogin/getLoginUserInfo",
+      "v1/student/getStuProgressRule",
+      "v1/student/currentTime",
+      "v1/student/nearlyExpiredExamCount",
+      "v1/student/getStudentHomework",
+      "v1/exam/getExamType",
+      "v1/exam/getStuLimitTime",
+      "v1/student/residualTimes",
+      "v1/student/getStudentFinalExam",
+      "v1/student/doExam",
+      "v1/appeal/getStuExceptionAction",
+      "v1/answer/isPublicCourse",
+      "v1/answer/hasAnswer",
+      "v1/answer/saveStudentAnswer",
+      "v1/answer/submit"
+    ],
+    "storageKeys": [],
+    "globals": [],
+    "headers": {}
+  },
+  "auth": {
+    "mode": "qr+captcha",
+    "loginUrl": "",
+    "captcha": "扫码登录 + 图形验证码（网易易盾 NECaptcha），必须人工介入",
+    "cookieScope": ""
+  },
+  "humanGate": "扫码登录 + 图形验证码（NECaptcha）：必须由用户手工完成，工具不绕过（铁律 R4）",
+  "endpoints": {
+    "fetchBank": {
+      "method": "POST",
+      "path": "student/getStudentFinalExam",
+      "expect": {
+        "listIn": [
+          "questions",
+          "data",
+          "rt"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200（taurusexam-api）：rt 里带试卷概要信息（含完成状态等字段）。body { examId }。**这是已实测过的取卷入口** —— 换来换去用这一条，别凭印象猜路径。"
+    },
+    "saveAnswer": {
+      "method": "POST",
+      "path": "answer/saveStudentAnswer",
+      "expect": {
+        "okIn": [
+          "status",
+          "rt"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200 —— 逐题保存调用全部返回 200。页面自己调用的就是它（studentexam-api）：优先点页面，而不是自己构造请求。"
+    },
+    "submitAnswer": {
+      "method": "POST",
+      "path": "answer/submit",
+      "expect": {
+        "okIn": [
+          "status",
+          "rt"
+        ]
+      },
+      "verified": false,
+      "note": "2026-12-21 实测 200（rt.msg=提交成功），**但完整 URL 没在留存抓包里保留下来** —— 只记了末段。别凭末段拼个 URL 出去用：verified=false 就会被铁律 R1 拦下。等一次带完整 URL 的交卷抓包，这里才允许变 true。",
+      "reverify": {
+        "status": "blocked",
+        "condition": "需要一次能真实开考的窗口（当前实测条件下暂无可开考试），且要抓带完整 URL 的交卷请求",
+        "steps": [
+          "等一次能开考的窗口（期末重开或补考），确认 makeUpExamStatus 的含义",
+          "用 classcope capture --live 抓交卷请求，保留完整 URL（不是末段）",
+          "交卷后立刻回读服务端状态，确认试卷进入批阅"
+        ],
+        "evidence": "完整 URL + 响应体（rt.msg=提交成功）+ 交卷后服务端试卷状态",
+        "onVerified": "endpoints.submitAnswer.verified 改 true；docs/EXAM-PIPELINE.md 补一段智慧树复验记录"
+      }
+    },
+    "readAnswer": {
+      "method": "POST",
+      "path": "answer/hasAnswer",
+      "expect": {
+        "okIn": [
+          "status",
+          "data",
+          "rt"
+        ]
+      },
+      "verified": false,
+      "note": "回读快路径，**同样没有留存完整 URL** → verified=false。金标准仍是**刷新页面读服务端恢复的选中态**；2026-12-24 实测该回读页在 CDP 会话里渲染为空（body 空、blocks=0），DOM 读法待补。",
+      "reverify": {
+        "status": "blocked",
+        "condition": "同交卷：需要一次真实开考状态的完整 URL 留痕",
+        "steps": [
+          "开考状态下抓 hasAnswer 的完整 URL",
+          "刷新页面读服务端恢复的选中态 —— 这才是金标准，接口 200 不等于答对了",
+          "把 DOM 快照与配方 dom 段的选择器逐条比对（顺带复验 dom 槽位）"
+        ],
+        "evidence": "完整 URL + 响应体 + 刷新后选中态快照（DOM 里 option id 是字符串、答案表里是数字，比对前先统一类型）",
+        "onVerified": "endpoints.readAnswer.verified 改 true；dom.verified 一并改 true"
+      }
+    },
+    "readProgress": {
+      "method": "GET",
+      "path": "/base/stu/exam/getStudentAnswer?paperId={{paperId}}",
+      "expect": {
+        "listIn": [
+          "answers",
+          "records"
+        ]
+      },
+      "note": "未实测：路径来自早期脚本，不在五段式链路里，R1 也会拦住。"
+    },
+    "fetchHomework": {
+      "method": "POST",
+      "path": "student/getStudentHomework",
+      "expect": {
+        "okIn": [
+          "rt",
+          "data"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200：章节测试列表接口可用（具体数量、分值与截止日期不保留）。"
+    },
+    "fetchExamState": {
+      "method": "POST",
+      "path": "appeal/getStuExceptionAction",
+      "expect": {
+        "okIn": [
+          "rt"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200，rt = { makeUpExamStatus: 1, examStatus: 1 }。"
+    }
+  },
+  "dom": {
+    "question": ".topic",
+    "stem": ".topic__main .title",
+    "options": ".topic__option",
+    "optionKey": ".label",
+    "optionKeyAttr": "id",
+    "optionText": ".text",
+    "idAttr": "data-question-id",
+    "checkedClass": "checked",
+    "checkedImg": "",
+    "nextLabel": "下一题",
+    "submitFn": "",
+    "answerInput": "",
+    "walk": false,
+    "verified": false,
+    "note": "**待复验** —— 这段选择器来自 2026-12-21 实战脚本的片段，不是实测 DOM 的完整快照；2026-12-24 实测回读页在 CDP 会话里渲染为空（body 空、blocks=0），且当前暂无可开考试窗口，所以这一块至今没在真实开考状态下复验过。可确认的只有两条：**单选只有 1 个 .label、多选有多个**；**回读比对必须先统一类型**（DOM 里 option id 是字符串，答案表里是数字）。等一次真实开考再补齐。",
+    "reverify": {
+      "status": "blocked",
+      "condition": "需要一次真实开考状态下的 DOM 快照",
+      "steps": [
+        "开考 → 抓 .topic / .topic__main .title / .topic__option / .label 的真实结构",
+        "逐条与配方 dom 段比对；确认单选只有 1 个 label、多选有多个"
+      ],
+      "evidence": "一次真实开考的 DOM 快照",
+      "onVerified": "dom.verified 改 true"
+    }
+  },
+  "fieldMap": {
+    "stem": [
+      "stem"
+    ],
+    "answer": [
+      "answer",
+      "correctAnswer"
+    ],
+    "options": [
+      "opts",
+      "options"
+    ],
+    "kind": [
+      "type",
+      "questionType"
+    ]
+  },
+  "cadence": {
+    "heartbeatSeconds": null,
+    "incrementSeconds": null,
+    "backoffMs": [
+      1000,
+      2000
+    ],
+    "maxConcurrent": 1,
+    "knownTraps": [
+      "两个 API 域：试卷 taurusexam-api，作答 studentexam-api",
+      "落库接口就是页面自己调用的那个（saveStudentAnswer），优先点页面而不是构造请求",
+      "校验金标准是刷新页面读服务端恢复的选中态，不是接口返回 200",
+      "扫码登录 + 图形验证码，必须交还用户",
+      "成绩需老师批改后发放，平台不即时出分",
+      "**回读比对器必须先统一类型**：DOM 里 option id 是字符串、答案表里是数字，直接比会全量误报（上一版报告误报全错，其实绝大多数都对上了）",
+      "**多选题不能按单选填**：单选只有 1 个 .label、多选有多个，填题脚本按『第一个 label』处理会把多选全勾上",
+      "**saveStudentAnswer 返回 200 不等于答案写对了**：落库成功只说明请求被接受，对不对必须刷新页面读服务端恢复的选中态",
+      "**别凭末段拼 URL**：交卷与回读的槽位只留下了路径末段（submit / hasAnswer），完整 URL 没进留痕，所以 verified=false —— 铁律 R1 会因此拦下整个链路，这是设计意图",
+      "**智慧树的请求体是 secretStr 加密的**（密钥跟会话走）：回读**不要自己拼请求**，让平台自己发、我们只旁听解析（progress 命令用的是 video.readbackCapture 抓包模式）",
+      "**智慧树的通过线是 81% 不是 90%/100%**：computeProgree 里 percentage >= 0x51 才把 isStudiedLesson 置 1（已学完）",
+      "**智慧树的 studyTotalTime 是累计已看、可以超过视频时长**（说明反复看过），别拿它跟 videoSec 比出 >100% 就当成 bug",
+      "**智慧树前端包是混淆的**：obfuscator.io 的字符串表在 Node 里复现解码器就能拿到明文（30318 条）—— 这是研究平台协议最省力的一招，比盲抓包快得多",
+      "**播完 ≠ 上报**：播放器的 onComplete 是空函数，看完这个动作本身不产生请求；真正触发上报的是**暂停**（onPause → 立即落库）、**过 81% 线**、**离开页面**",
+      "**平台倍速上限 1.8，超过 1.8 会被判「异常脚本」**：暂停 + 弹窗 + 3 秒后跳回首页；平台自己会把 >1.8 夹回 1.8",
+      "**服务端 videolist 的 isStudiedLesson 恒为 0**：别拿它当「学完」判据，用 queryStuyInfo 的 studyTotalTime ÷ videoSec",
+      "**别 seek**：把进度条拖回去属于伪造学习时长 —— 红线，不做（注意：跨写回窗口靠的是真实播放攒 playTimes，不是 seek）",
+      "**抓包取响应体要等 Network.loadingFinished**：在 responseReceived 里调 getResponseBody 会报 'No data found for resource with given identifier'（是竞态，不是端点不存在）",
+      "**智慧树写回的开关是课程级 data.studyStatus**：学习期一结束，平台弹「学习时间已经结束, 观看视频将不再计进度 请知晓」，播放/暂停/播完/离开页面**一个请求都不发** —— 别把它误判成「没到 180 秒窗口」",
+      "**智慧树写回有三道门**：① 课程级 studyStatus != 1；② playTimes > 5；③ percentage(totalStudyTime/videoSec*100) >= 81。第一道优先级最高",
+      "**触发上报的是「暂停」不是「播完」**：onComplete 是空函数；onPause 会 clearTimer + 立即落库上报",
+      "**智慧树的缓存上报与落库上报载荷不同**：saveLearningCInTime 只有 ewssw/sdsew/zwsds，saveLearningDBInTime 额外带明文 courseId"
+    ]
+  },
+  "video": {
+    "statusEndpoint": "https://studyservice-api.zhihuishu.com/gateway/t/v1/learning/saveDatabaseIntervalTimeV2",
+    "cacheEndpoint": "https://studyservice-api.zhihuishu.com/gateway/t/v1/learning/saveCacheIntervalTimeV2",
+    "mode": "本地四个计时器：每 1990ms 记一次断点、每 4990ms 累加一次学习时长（totalStudyTime += 5×playRate）、每 180s 缓存上报一次、每 300s 落库上报一次",
+    "intervalSeconds": 180,
+    "intervalSecondsDatabase": 300,
+    "localIntervalsMs": [
+      1990,
+      4990
+    ],
+    "verified": false,
+    "note": "2026-12-24 **静态还原 + 抓包实测混合**：前端包（studyvideoh5.zhihuishu.com/stuStudy.b2a8ef01…js + app.b2a8ef01…js）用 obfuscator.io 混淆过，字符串表在 Node 里复现解码器后拿到 30318 条明文，四个计时器与两个上报端点因此完全可读 —— 组件 startTotalTimer 里写死了 setInterval(learningTimeRecord, 1990)、setInterval(totalStudyTimeFun, 4990)、setInterval(svcpEveryOnceInAWhile, 180000)、setInterval(saveDdsjkTimeInWhileFn, 300000)。两个上报端点分别是 POST /gateway/t/v1/learning/saveCacheIntervalTimeV2（缓存，3 分钟）和 POST /gateway/t/v1/learning/saveDatabaseIntervalTimeV2（落库，5 分钟）。**两个上报端点至今没有在线实测留痕（登录会话在浏览器重启时丢了）→ verified=false**，按铁律 R1 不允许拿它们去发请求。**上报体是 secretStr 加密的**（密钥跟会话走），载荷明文字段只有四个：ewssw（断点序列串）、sdsew（JSON 数组）、zwsds（上一个视频 id，加密）、courseId（只在落库那一条里明文出现）。**回读位反而是明文**：POST /learning/queryStuyInfo → data.lesson[lessonId]={studyTotalTime,watchState}，studyTotalTime 是**累计已看秒数**（可以超过视频时长，说明反复看过）；配合 POST /learning/videolist 的 videoLessons[].videoSec 就能算占比。**通过线是 81%**（computeProgree：percentage >= 0x51 才把 isStudiedLesson 置 1）。**2026-12-25 在线实测补充（登录态已恢复）**：① **播放期零 POST** —— 真播一节完整课时（1 倍速），整个播放过程没有任何上报请求；把观察窗口拉到 234 秒（跨过 180 秒线）依然零上报。**真正原因不是「没到写回窗口」，而是课程级开关 `data.studyStatus == 1`（学习时间结束）** —— 平台弹窗原文「学习时间已经结束, 观看视频将不再计进度 请知晓」，所测课程学习期已结束。② **播完不触发上报** —— onComplete 是空函数 function(_0x1d3841){}；真正的触发点是**暂停**（onPause → 立即落库）、**过 81% 线**、以及**离开页面**（goBack 埋点）。③ **客户端有倍速检测** —— 页面 onTime 里判 1.8 < video.playbackRate 就暂停 + 弹窗「检测到异常脚本…」+ 3 秒后 location.replace('https://www.zhihuishu.com')；平台自己的 playbackRate 回调把 >1.8 夹回 1.8 → **平台倍速上限 1.8 倍**。④ **服务端 isStudiedLesson 恒为 0** —— 实测课时全部为 0（哪怕累计已看 ≥ 视频时长），这个字段不能单独当「学完」判据。⑤ **两个上报端点仍无在线实测** —— 实测所用课程学习期已结束，写回链整体关闭，**再怎么播都不会有请求**；而 seek（把进度条拖回去）属于伪造学习时长，红线不做 → verified 保持 false。",
+    "readbackParser": "zhihuishu",
+    "readbackField": "data.lesson[lessonId].studyTotalTime",
+    "readbackUnit": "秒",
+    "readbackLagSeconds": 300,
+    "readbackValueLabel": "累计已看秒数（服务端记录下来的）",
+    "resumeSupported": true,
+    "readbackVars": [
+      "recruitAndCourseId"
+    ],
+    "readbackCapture": {
+      "pageUrl": "https://studyvideoh5.zhihuishu.com/stuStudy?recruitAndCourseId={{recruitAndCourseId}}",
+      "trigger": "reload",
+      "timeoutSeconds": 45,
+      "patterns": [
+        {
+          "role": "study",
+          "urlContains": "/learning/queryStuyInfo",
+          "parser": "zhihuishu"
+        },
+        {
+          "role": "lessons",
+          "urlContains": "/learning/videolist",
+          "parser": "zhihuishuLessons"
+        }
+      ]
+    },
+    "passThresholdPercent": 81,
+    "clientSpeedLimit": 1.8,
+    "speedDetection": {
+      "threshold": 1.8,
+      "action": "暂停播放 + 弹窗『检测到异常脚本，为保证您的正常学习进度，请您关闭插件后，回到学堂重新进入视频学习页正常学习』+ 3 秒后 location.replace('https://www.zhihuishu.com')",
+      "note": "平台自己的 playbackRate 回调把 >1.8 的倍速**夹回 1.8** → 平台倍速上限 1.8 倍；研究时保持 1 倍速，不触发检测、不绕过人机验证"
+    },
+    "uploadOnComplete": false,
+    "writeBackWindowSeconds": {
+      "cache": 180,
+      "database": 300
+    },
+    "readbackReliableField": "data.lesson[lessonId].studyTotalTime",
+    "platformCompletionField": {
+      "field": "data.videoChapterDtos[].videoLessons[].isStudiedLesson",
+      "label": "isStudiedLesson",
+      "observed": "2026-12-25 实测：所测课时全部为 0（哪怕累计已看秒数已经超过视频时长）",
+      "trustworthy": false,
+      "note": "这个字段**不能**单独当「学完」判据 —— 判据要用 studyTotalTime ÷ videoSec（本地按 81% 阈值算够不够线）"
+    },
+    "payloadKeys": {
+      "ewssw": "断点序列串：每 1990ms 追加一段（parseInt(totalStudyTime/5)+2）",
+      "sdsew": "JSON 数组 [recruitId, chapterId, courseId, lessonId, 播放位置, 累计学习秒, lastViewVideoId, smallLessonId, playTimes, getMainCode]",
+      "zwsds": "上一个视频 id（加密后才进 secretStr）",
+      "courseId": "只在落库上报（saveDatabaseIntervalTimeV2）里明文出现（值取课程 id，仓库里只写字段名）"
+    },
+    "errorCodes": {
+      "403": "会话失效 → 跳回 /login/gologin",
+      "-10": "同时播放多个视频 → 其他页面的学习进度停止记录",
+      "-12": "触发易盾人机验证（popupYidunInstance）",
+      "-9": "异常提示"
+    },
+    "observedAt": "2026-12-25（登录态已恢复）：queryStuyInfo / videolist / prelearningNote 有 200 抓包留痕；真实播放一节完整课时（1 倍速）—— **播放期零 POST**，234 秒观察窗口（跨过 180 秒线）依然零上报 → 根因是课程级 data.studyStatus == 1（学习时间结束，页面弹窗实证）；写回三道门与四个触发点由反混淆源码逐行确证；两个上报端点仍**没有在线实测留痕** → verified=false（详见 docs/VIDEO-DRILL.md §12）",
+    "writeBackGates": {
+      "courseStatus": {
+        "field": "data.studyStatus",
+        "blockedWhen": 1,
+        "message": "学习时间已经结束, 观看视频将不再计进度 请知晓",
+        "blocks": [
+          "onPlay(启动计时器)",
+          "onPause(立即落库上报)",
+          "goBack(SCALLDD 埋点)"
+        ],
+        "note": "课程级总开关：学习期一结束，整条写回链关闭 —— 播放/暂停/播完/离开页面都不发请求。实测：所测课程学习期已结束 → 234 秒真播零写回"
+      },
+      "playTimes": {
+        "threshold": 5,
+        "note": "刚开始播放的前几秒不报（playTimes <= 5 直接跳过）"
+      },
+      "threshold": {
+        "field": "percentage",
+        "formula": "totalStudyTime / videoSec * 100",
+        "value": 81,
+        "note": "过线触发一次立即落库；这条路径在定时器里，被 courseStatus 门间接守着"
+      }
+    },
+    "triggerPoints": [
+      {
+        "when": "onPlay",
+        "does": "启动四个计时器：1990ms 断点串 / 4990ms 累计 / 180s 缓存上报 / 300s 落库上报"
+      },
+      {
+        "when": "onPause",
+        "does": "clearTimer + 立即落库上报（saveDdsjkTimeInWhileFn(...,3)）"
+      },
+      {
+        "when": "percentage >= 81",
+        "does": "立即落库上报（saveDdsjkTimeInWhileFn(...,1)）"
+      },
+      {
+        "when": "onComplete",
+        "does": "空函数 —— 播完本身不上报"
+      },
+      {
+        "when": "goBack(返回学堂)",
+        "does": "上报埋点（SCALLDD，带 ev / evEcy / learningTokenId / userId / courseId）"
+      }
+    ],
+    "writeBackPayloadNote": "缓存上报 saveLearningCInTime 的载荷只有 ewssw / sdsew / zwsds；落库上报 saveLearningDBInTime 额外带明文 courseId —— 与前端包还原一致",
+    "reverify": {
+      "status": "blocked",
+      "condition": "需要一门学习期未结束的课（data.studyStatus != 1）且有一节未看完的课时；实测所用课程学习期已结束 → 写回链整体关闭，怎么播都不会有请求",
+      "steps": [
+        "打开一节未看完的课时（studyStatus != 1），真播，1 倍速，不 seek",
+        "让 180 秒定时器触发（缓存上报 saveLearningCInTime），或播一会儿后暂停触发 onPause 立即落库",
+        "抓两个上报端点的完整 URL 与载荷明文字段（ewssw / sdsew / zwsds，落库那条额外带明文 courseId）",
+        "回读 queryStuyInfo，确认 studyTotalTime 真的变了（回读握否决权）"
+      ],
+      "evidence": "两个 POST 的完整 URL + 响应码 + 回读值前后对比（这是 R1 要的最低证据）",
+      "onVerified": "video.verified 改 true；video.writeBackGates 三道门补上实测确认；docs/VIDEO-DRILL.md §12.7 改写"
+    }
+  }
+}

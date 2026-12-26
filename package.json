@@ -1,0 +1,30 @@
+{
+  "name": "classcope",
+  "version": "1.0.0",
+  "description": "classcope —— 高校学习平台的机制研究工具包：环境自检 · 平台指纹侦测 · 配方驱动 · 只读进度回读 · GitHub-only 技术分享（非产品）",
+  "type": "module",
+  "bin": {
+    "classcope": "./bin/classcope.mjs"
+  },
+  "engines": {
+    "node": ">=18.15"
+  },
+  "scripts": {
+    "doctor": "node bin/classcope.mjs doctor",
+    "probe": "node bin/classcope.mjs probe",
+    "test": "node test/doctor.test.mjs && node test/engine.test.mjs && node test/adapter.test.mjs && node test/detect.test.mjs && node test/phases.test.mjs && node test/capture.test.mjs && node test/exam.test.mjs && node test/capture-wizard.test.mjs && node test/video-progress.test.mjs && node test/progress.test.mjs && node test/zhihuishu-progress.test.mjs && node test/reverify.test.mjs && node test/workflow-yaml.test.mjs",
+    "serve": "node bin/classcope.mjs serve"
+  },
+  "keywords": [
+    "classcope",
+    "automation",
+    "playwright",
+    "education",
+    "quiz",
+    "research"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.45.0"
+  }
+}

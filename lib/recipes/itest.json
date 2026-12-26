@@ -1,0 +1,104 @@
+{
+  "id": "itest",
+  "name": "iTEST 智能测评云",
+  "family": "unipus",
+  "confidence": "mid",
+  "verifiedAt": "2026-12-22",
+  "note": "基于实战记录整理。注意：iTEST 没有题库接口，题面来自试卷页面的接口响应/DOM；平台也不提供答案字段。",
+  "evidence": {
+    "hosts": [
+      "itestcloud.unipus.cn",
+      "itestres.unipus.cn"
+    ],
+    "hostSuffixes": [
+      "unipus.cn"
+    ],
+    "pathPrefixes": [
+      "/utest/itest/s/clsanswer/",
+      "/itest-product/"
+    ],
+    "storageKeys": [],
+    "globals": [],
+    "headers": {}
+  },
+  "auth": {
+    "mode": "password",
+    "loginUrl": "https://itestcloud.unipus.cn/account/login",
+    "captcha": "账号密码登录，无图形验证码；但必须勾选服务协议 #agreement",
+    "cookieScope": "unipus.cn（主站与音频资源域同属该作用域）"
+  },
+  "endpoints": {
+    "enterExam": {
+      "method": "POST",
+      "path": "/utest/itest/s/clsanswer/judgeEntry",
+      "expect": {
+        "okIn": [
+          "code",
+          "data"
+        ]
+      },
+      "note": "表单 examId + examCode，返回试卷 URL；body 是 application/x-www-form-urlencoded，不是 JSON"
+    },
+    "mediaHead": {
+      "method": "HEAD",
+      "path": "/itest-product/quesres/hearmp3/",
+      "expect": {},
+      "note": "音频资源域 itestres.unipus.cn；匿名直连 403，必须带 Cookie"
+    }
+  },
+  "fieldMap": {
+    "stem": [
+      "stem",
+      "title",
+      "question"
+    ],
+    "answer": [
+      "correctAnswer",
+      "answer"
+    ],
+    "options": [
+      "opts",
+      "options",
+      "optiona"
+    ],
+    "kind": [
+      "type",
+      "kind_dictText"
+    ],
+    "kindNote": "试卷模型里 choices 在 groups[].opts[].text（前缀 A. / B.），题型靠上下文判断"
+  },
+  "cadence": {
+    "heartbeatSeconds": null,
+    "incrementSeconds": null,
+    "backoffMs": [
+      1000,
+      2000,
+      4000
+    ],
+    "maxConcurrent": 1,
+    "knownTraps": [
+      "没有题库接口：题面只能从试卷页面的接口响应或 DOM 抽取",
+      "平台不提供答案字段：答案来自原文证据与听力转写",
+      "听力音频地址来自接口响应，不从 DOM 抠；下载必须带 Cookie 否则 403",
+      "登录必须勾选服务协议 #agreement",
+      "提交按钮文字是「登 录」「提 交」（antd 插空格）",
+      "作文富文本必须 click + insertText，fill 会静默失效",
+      "进入考试即开始计时，进入后禁止刷新/重开/重复进入",
+      "成绩待发布，没有作答回读接口 → verify 只能给 needsReview",
+      "iTEST 的 media 是**听力音频**不是课程视频；平台不回传听力播放位置 → 听力进度没有服务端裁决信号，别去找「已听到哪」的回读位"
+    ]
+  },
+  "video": {
+    "statusEndpoint": "",
+    "mode": "不适用：iTEST 是 CET 四级考试平台（unipus/外研社），没有「课程视频学习」这一支线",
+    "verified": false,
+    "note": "2026-12-24 查清：iTEST 的 media 分支是**听力音频**（itestres.unipus.cn/…mp3），不是课程视频。它是 CET 四级考试平台（unipus），学习进度这条支线在这里**不成立** —— 没有课时列表、没有视频心跳、没有「已看时长」回读位。唯一沾边的是 endpoints.mediaHead（HEAD /itest-product/quesres/hearmp3/，匿名直连 403、必须带 Cookie），它只能回答「这个音频在不在」，回答不了「听到哪了」—— 平台不回传听力播放位置，所以听力进度**没有可回读的服务端裁决信号**。因此 iTEST 的进度支线判定为**不适用**，而不是「待挖」。",
+    "reverify": {
+      "status": "notApplicable",
+      "condition": "iTEST 的 media 分支是听力音频，平台不回传播放位置 → 没有服务端裁决信号可抓",
+      "steps": [],
+      "evidence": "不适用（判定依据：媒体类型为 audio，且无进度回读字段）",
+      "onVerified": "无需复验；若平台将来提供音频进度字段再开这个槽位"
+    }
+  }
+}

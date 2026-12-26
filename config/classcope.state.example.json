@@ -1,0 +1,15 @@
+{
+  "_note": "阶段状态快照示例。复制成 classcope.state.json 后，classcope doctor --state classcope.state.json 就会显示「现在该做哪一步」。",
+  "mode": "auto",
+  "platform": "",
+  "doctor": true,
+  "session": true,
+  "detected": true,
+  "recipe": true,
+  "bank": true,
+  "answered": true,
+  "submitted": true,
+  "verified": true,
+  "progress": false,
+  "archived": false
+}

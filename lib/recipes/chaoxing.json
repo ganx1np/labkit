@@ -1,0 +1,453 @@
+{
+  "id": "chaoxing",
+  "name": "超星学习通（Chaoxing / i.chaoxing.com）",
+  "family": "chaoxing",
+  "confidence": "mid",
+  "verifiedAt": "2026-12-24",
+  "note": "2026-12-24 基于真实会话抓包重建（已脱敏）：40+ 个接口端点实测全部 HTTP 200。已确认登录 / 课程列表 / 章节树 / 章节内容 / 视频元信息 / 知识点轴 / 考试列表 / 考试入口 / 重考 / 交卷入口 / 成绩回读 十一条链路。**抽题与交卷的最终写接口仍为 TODO**：进入考试进行页前有超星自研滑块验证码（captcha.chaoxing.com），人机验证不绕过，故停在确认页。2026-12-24 追加：滑块**取图接口**已实测 200（captcha/v1/get/verification/image）；成绩回读确认平台在重置前会保留原成绩与重考次数，据此证明**滑块在重置考试记录之前** —— 验证码没过则成绩与重考次数原封不动；教师可设置『取最后一次成绩为最终成绩』，重考会覆盖上次成绩。**2026-12-24 收官**：滑块由用户手工通过后，抽题（答题页服务端渲染）/ 落库（reVersionSubmitTestNew tempSave=true）/ 交卷（tempSave=false）/ 回读（重载读 #answer{qid}）全部实测打通，**交卷成功并回读通过**（具体成绩不保留），抽题与交卷不再是 TODO。**2026-12-24 再补**：视频进度上报端点也抓到了 —— GET /mooc-ans/multimedia/log/a/{cpi}/{dtoken}（真播 75 秒实测：起播报一次 + 每 60 秒一次），详见 video 块。**2026-12-24 收尾**：视频进度的**回读位**也定位了 —— GET /mooc-ans/knowledge/cards 返回的 mArg.attachments[].playTime（毫秒，明文），配合 isPassed 判学完；详见 video.readbackEndpoint 与 docs/VIDEO-DRILL.md §9。**2026-12-24 补完**：播完收尾也验证了 —— 没有独立收尾端点，靠 **isdrag=4** 区分（3=起播/0=心跳/4=播完）；心跳是墙钟 60 秒节拍，2 倍速只把位置增量放大到 +120 秒。",
+  "evidence": {
+    "hosts": [
+      "passport2.chaoxing.com",
+      "i.chaoxing.com",
+      "mooc1.chaoxing.com",
+      "mooc2-ans.chaoxing.com",
+      "mobilelearn.chaoxing.com"
+    ],
+    "hostSuffixes": [],
+    "pathPrefixes": [
+      "/fanyalogin",
+      "/mooc-ans/",
+      "/mooc2-ans/",
+      "/mycourse/",
+      "/v2/apis/"
+    ],
+    "storageKeys": [
+      "p",
+      "UID",
+      "EGG",
+      "pkey"
+    ],
+    "globals": [
+      "ServerHost.mooc1Domain"
+    ],
+    "headers": {}
+  },
+  "auth": {
+    "mode": "password",
+    "loginUrl": "https://passport2.chaoxing.com/fanyalogin",
+    "loginForm": {
+      "fid": "-1",
+      "uname": "{{user}}",
+      "password": "{{base64:password}}",
+      "refer": "http://i.chaoxing.com",
+      "t": "true"
+    },
+    "captcha": "2026-12-24 实测：账号密码登录无图形验证码；页面另有『验证码登录』与『扫码登录』入口",
+    "cookieScope": "登录后带到 i.chaoxing.com / mooc1.chaoxing.com / mooc2-ans.chaoxing.com",
+    "verified": "2026-12-22 实测：POST fanyalogin 用假凭据返回 {\"status\":false,\"msg2\":\"用户名或密码错误\"} → 端点与表单格式均正确。2026-12-24 登录成功，落在 i.chaoxing.com/base。"
+  },
+  "endpoints": {
+    "login": {
+      "method": "POST",
+      "path": "https://passport2.chaoxing.com/fanyalogin",
+      "expect": {
+        "okIn": [
+          "status",
+          "msg2",
+          "result"
+        ]
+      },
+      "verified": true,
+      "note": "表单编码；实测返回 JSON {status, msg2}"
+    },
+    "fetchCourseList": {
+      "method": "POST",
+      "path": "https://mooc2-ans.chaoxing.com/mooc2-ans/visit/courselistdata",
+      "expect": {
+        "listIn": [
+          "courseList",
+          "stuNormalCourseListDiv"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200。请求体是表单编码（courseType=1&courseFolderId=0&query=&pageHeader=-1&single=0&superstarClass=0&isFirefly=0&courseLevelLabelId=0&fid=&from=），响应是 **HTML 片段不是 JSON**：课程 id 藏在 hidden input 里（name=courseId / clazzId / curPersonId）。这个平台大量接口都是这个套路。"
+    },
+    "fetchChapterTree": {
+      "method": "GET",
+      "path": "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/studentcourse?courseid={{courseId}}&clazzid={{clazzId}}&cpi={{cpi}}&ut=s&userId={{uid}}&enc2={{enc2}}",
+      "expect": {
+        "listIn": [
+          "chapter_body",
+          "catalog_name"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200（text/html）。章节节点用 onclick=toOld('courseid','knowledgeId','clazzid',0)，第二个参数就是 knowledgeId。跳转走 mooc1.chaoxing.com/mycourse/transfer?moocId=..&refer=studentstudy?chapterId=.."
+    },
+    "fetchChapterContent": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/mooc-ans/mycourse/studentstudyAjax?courseId={{courseId}}&clazzid={{clazzId}}&chapterId={{chapterId}}&cpi={{cpi}}&mooc2=1&toComputer=false&microTopicId=0&editorPreview=0",
+      "expect": {
+        "listIn": [
+          "cardcount",
+          "chapterId"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200（text/html，18KB）。hidden input 里带 chapterId / cardcount / stuUserId / stuMoocClassId / stuMoocCourseId。章节卡片本体在 iframe mooc-ans/knowledge/cards?clazzid=&courseid=&knowledgeid=&num="
+    },
+    "fetchJobInfo": {
+      "method": "GET",
+      "path": "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/stu-job-info?clazzPersonStr={{clazzId}}_{{cpi}}",
+      "expect": {
+        "listIn": [
+          "jobArray"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200，返回 {\"jobArray\":[{\"jobCount\":N,\"jobFinishCount\":N}],\"status\":true} —— 任务点总数与完成数"
+    },
+    "readProgress": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/mooc-ans/chapter-document/marklists?courseid={{courseId}}&knowledgeid={{knowledgeId}}&clazzid={{clazzId}}&cpi={{cpi}}&cardid={{cardId}}&ut=s",
+      "expect": {
+        "okIn": [
+          "result",
+          "data"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200，返回 {\"result\":1,\"msg\":\"获取数据成功\",\"data\":[]} —— 这是**标注**列表，不是播放进度。**逐视频已看时长的回读位在另一个口**：/mooc-ans/knowledge/cards 返回的 mArg.attachments[].playTime（见 readVideoProgress）。"
+    },
+    "pushProgress": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/mooc-ans/multimedia/log/a/{{cpi}}/{{dtoken}}",
+      "expect": {
+        "okIn": [
+          "isPassed",
+          "videoTimeLimit",
+          "hasJobLimit"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测（**真播 75 秒**捕获到的视频进度上报端点；再补：**真播到结尾**，2 倍速）。query = clazzId / playingTime / duration / clipTime / objectId / otherInfo / courseId / jobid / userid / isdrag / view / enc / rt / dtype=Video / attDuration / attDurationEnc / videoFaceCaptureEnc / _t。响应 {isPassed, videoTimeLimit, hasJobLimit}。**isdrag 是状态机**：3=起播（一次）、0=常规心跳（每 60 秒一次）、**4=播放结束（收尾，一次，playingTime 恰等于总时长）**；1 大概率是拖动/seek，未实测。**没有独立的收尾端点** —— 播完就是同一条上报，靠 isdrag=4 区分（CDP 全量抓包 + 播放器 iframe 资源计时双重核查，结尾无其他接口调用）。**enc 每次调用都变**（页面 JS 生成的签名），dtoken 来自 /ananas/status/{objectId} 的响应 —— **别自己拼这个 URL**。"
+    },
+    "fetchVideoMeta": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/anas/status/{{objectId}}?k={{fid}}&flag=normal&ro=0",
+      "expect": {
+        "okIn": [
+          "duration",
+          "length"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200，返回 {\"duration\":<总时长>,\"length\":<资源长度>,\"dtoken\":..,\"screenshot\":..,\"thumbnailsEnc\":..} —— 视频时长/资源信息"
+    },
+    "fetchKnowledgePoints": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/anas/getpoints?courseid={{courseId}}&mid={{mid}}",
+      "expect": {
+        "listIn": [
+          "list"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200，返回 {\"list\":[{\"topicid\":..,\"time\":61,\"text\":\"..\",\"type\":\"KnowledgePoint\"}]} —— 视频知识点与时间轴"
+    },
+    "validateWork": {
+      "method": "GET",
+      "path": "https://mooc1-api.chaoxing.com/mooc-ans/work/validate?courseId={{courseId}}&chapterId={{chapterId}}&workId={{workId}}",
+      "expect": {
+        "okIn": [
+          "result",
+          "status",
+          "message"
+        ]
+      },
+      "verified": true,
+      "note": "实测：未登录返回 302（跳登录）→ 端点存在。提交前 submitValidate 只在 status 2/3 时才继续"
+    },
+    "fetchCaptcha": {
+      "method": "GET",
+      "path": "https://captcha.chaoxing.com/captcha/v1/get/verification/image",
+      "expect": {
+        "okIn": []
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200：超星拼图滑块的取图接口。触发链路 captchaCheck=1 → jumpExam() → showCXCaptcha(cb) → initCXCaptcha({captchaId, element:'#captcha'}) → 脚本 captcha.chaoxing.com/light.js + load-i.min.js。校验值由页面 onVerify 写入隐藏域 #captchavalidate。**人机验证不绕过**：脚本无法合法生成 validate，验证动作必须交还用户。"
+    },
+    "fetchBank": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/reVersionTestStartNew?courseId={{courseId}}&classId={{classId}}&tId={{examId}}&id={{examAnswerId}}&p=1&tag=1&enc=?&cpi={{cpi}}&openc={{openc}}&newMooc=true",
+      "expect": {
+        "listIn": [
+          "questionLi",
+          "mark_name",
+          "stem_answer"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测：**这套考试没有独立的抽题 XHR** —— 题目是服务端渲染进答题页 HTML 的，一页一题。DOM：div.questionLi[data=qid]（qid 连续）→ h3.mark_name p（题干）→ div.stem_answer > div（选项）→ span.num_option[data=A|B|C|D|true|false]（选项键）。选项顺序不随机（randomOptions=false）。翻下一题是**整页跳转**：URL 变 ...&getTheNextQuestion=1&start=<n>&remainTimeParam=..&enc=..。"
+    },
+    "submitAnswer": {
+      "method": "POST",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/reVersionSubmitTestNew?keyboardDisplayRequiresUserAction=1&classId={{classId}}&courseId={{courseId}}&testPaperId={{examId}}&testUserRelationId={{examAnswerId}}&tempSave=false&view=json&version=1",
+      "expect": {
+        "okIn": [
+          "status",
+          "msg"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200（交卷成功并回读通过，具体成绩不保留）。**写接口不是 reVersionTestStartNew**（那是答题页 GET），真实落库端点是 **reVersionSubmitTestNew**：action 取自 #submitTest 表单，URL 拼 &tempSave=<true|false>&view=json&version=1，body = 当前题 form.serialize() + 签名参数 _csign/_signcode/_signc/_signe/_signk/_cxcid/_cxtime/_signt（exam-answer-sign.js 生成）。响应 {status: success|submitted|forceSubmitted|stopExam, msg}。tempSave=true = 逐题暂存，tempSave=false = 最终交卷。"
+    },
+    "saveAnswer": {
+      "method": "POST",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/reVersionSubmitTestNew?keyboardDisplayRequiresUserAction=1&classId={{classId}}&courseId={{courseId}}&testPaperId={{examId}}&testUserRelationId={{examAnswerId}}&tempSave=true&view=json&version=1",
+      "expect": {
+        "okIn": [
+          "status",
+          "msg"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200：**每次翻题自动发一次**（页面自己的 submitForm(true,...)），body 只含当前题那一组字段（questionId / answer{qid} / type{qid} / score{qid} / remainTime / encLastUpdateTime ...）。这是「让页面自己写状态」的入口 —— 不要自己拼请求。"
+    },
+    "readAnswer": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/reVersionTestStartNew?courseId={{courseId}}&classId={{classId}}&tId={{examId}}&id={{examAnswerId}}&p=1&tag=1&enc=?&cpi={{cpi}}&openc={{openc}}&newMooc=true",
+      "expect": {
+        "okIn": [
+          "answer",
+          "check_answer"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测：**重新加载答题页，读隐藏域 #answer{qid}** —— 值是该题已选字母的拼接（单选一个字母，判断题 true/false）。这是唯一可靠的单题回读位（页面把服务端状态渲染回来）。逐题翻完再回读一遍，两轮都对上，才说明真的落库了。"
+    },
+    "fetchExamList": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/mooc2/exam/exam-list?courseid={{courseId}}&clazzid={{clazzId}}&cpi={{cpi}}&ut=s&userId={{uid}}&enc2={{enc2}}&stuenc={{stuenc}}",
+      "expect": {
+        "listIn": [
+          "exam-list",
+          "examId"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200。列表项 onclick 里带全部 id：viewExamAnswer('<examId>','<examAnswerId>') = (考试 id, 考生记录 id)；goTest('<courseId>', '<examId>', '<examAnswerId>', 结束时间, paperId=<paperId>, isRetest, enc, stopExam)。hidden input 还有 courseId / classId / cpi / fid / stuLoginName / moocTeacherId。"
+    },
+    "fetchWorkList": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/mooc2/work/list?courseId={{courseId}}&classId={{clazzId}}&cpi={{cpi}}&ut=s&stuenc={{stuenc}}&enc={{enc}}",
+      "expect": {
+        "listIn": [
+          "workList",
+          "0/0"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200。实测该课程作业列表为空（0/0，『暂无作业』）—— 页面顶部有『大雅相似度分析系统』提示，说明交作业会被查重"
+    },
+    "enterExam": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/examcode/examnotes?courseId={{courseId}}&classId={{classId}}&examId={{examId}}&cpi={{cpi}}",
+      "expect": {
+        "okIn": [
+          "考试名称",
+          "考试时长"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200 —— 考试入口。不带 reset 时平台按考试状态路由到 /exam/test/look（已交卷详情）；带 &reset=true 才到重考确认页（显示考试时长/考试说明/『开始重考』）。**重置发生在滑块之后**，不是点『确定重考』就重置：确认弹窗 → enterExam() → startTest() → jumpExam() → 先过滑块 → 再调 reVersionReTest。"
+    },
+    "readExamResult": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/look?courseId={{courseId}}&classId={{classId}}&examId={{examId}}&examAnswerId={{examAnswerId}}&cpi={{cpi}}",
+      "expect": {
+        "okIn": [
+          "交卷成功",
+          "本次成绩"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200，返回成绩详情（交卷成功 / 本次成绩 / 提交时间 / 考试用时 / 允许重考次数；具体取值不保留）。重考计数字段在 div.Retake 的 aria-label 上：**『本次考试允许重考 N 次，已重考 M 次』** —— 这是判断『有没有真的重置过记录』最可靠的回读位。**考后不允许查看试卷** —— /exam/lookPaper 返回『本试卷考后不允许查看』[3004]"
+    },
+    "resetExam": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/reVersionReTest?courseId={{courseId}}&classId={{classId}}&tId={{examId}}&id={{examAnswerId}}",
+      "expect": {
+        "okIn": [
+          "status",
+          "msg"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测（前端 reTestAction() 源码确认）：重考前置调用，返回 JSON {status, msg}；status 真才继续跳答题页。**这会重置考试记录。** 调用位置在 jumpExam() 回调链的最末端 —— **滑块验证通过之后**才发；滑块没过这个请求根本不会发（实测：滑块没过时回读仍是『允许重考1次，已重考0次』）。"
+    },
+    "enterAnswerPage": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/exam-ans/exam/test/reVersionTestStartNew?courseId={{courseId}}&classId={{classId}}&tId={{examId}}&id={{examAnswerId}}&p=1&tag=1&enc=?&cpi={{cpi}}&openc={{openc}}&newMooc=true",
+      "expect": {
+        "okIn": [
+          "submitTest"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测（#startBtn 的 data 属性 + jumpExam() 源码）：这是**真正进答题页**的地址。enc= 是占位（实为 '?' 字面量），openc 来自考试列表页 hidden input。"
+    },
+    "readVideoProgress": {
+      "method": "GET",
+      "path": "https://mooc1.chaoxing.com/mooc-ans/knowledge/cards?clazzid={{classId}}&courseid={{courseId}}&knowledgeid={{knowledgeId}}&num=0&ut=s&cpi={{cpi}}&mooc2=1&isMicroCourse=false&editorPreview=0",
+      "expect": {
+        "okIn": [
+          "playTime",
+          "headOffset",
+          "attDuration",
+          "isPassed"
+        ]
+      },
+      "verified": true,
+      "note": "2026-12-24 实测 200（text/html，约 29KB）：**逐视频已看时长的回读位就在这个响应里** —— 服务端把 mArg JSON 渲染进 HTML，attachments[] 每个附件带 playTime（毫秒，已看位置）/ headOffset（总时长毫秒）/ attDuration（总时长秒）/ isPassed（平台判定算不算学完）/ jobid / objectId。**页面 DOM 里的数字是运行时混淆的（18bd4d14 这种十六进制串），别读 DOM，这里是明文。** 两条纪律：① 读的时候加 &_dc=<时间戳> 防缓存（实测不加会读到旧值）；② playTime 是**当前播放位置**不是单调累计已看 —— 新会话从 0 起播会归零，且服务器约每 2 分钟才回写一次，读回值天然滞后一个回写窗口（实测读回值明显滞后于上报）。"
+    }
+  },
+  "humanGate": "超星滑块验证码（captcha.chaoxing.com，cx_imageMargin 拼图）：进答题页前必须由用户在浏览器里手工通过，工具不绕过（铁律 R4）",
+  "dom": {
+    "question": "div.questionLi[data=qid]",
+    "stem": "h3.mark_name p",
+    "options": "div.stem_answer > div",
+    "optionKey": "span.num_option",
+    "optionKeyAttr": "data",
+    "optionText": ".answer_p",
+    "idAttr": "data",
+    "checkedClass": "check_answer",
+    "checkedImg": "",
+    "nextLabel": "下一题",
+    "submitFn": "submitForm",
+    "answerInput": "#answer{qid}",
+    "walk": true,
+    "verified": true,
+    "note": "2026-12-24 实测 DOM。三个要点：**DOM 里没有 input[type=radio]** —— 真状态在 span.check_answer 类 + #answer{qid} 隐藏域；**addChoice 是开关式的** —— 改答案要先点掉旧选项，否则变成 AB 两个都选；**一题一页** —— 翻下一题是整页跳转（getTheNextQuestion=1&start=N），抽题要逐页翻，抽完还得回到第一题。"
+  },
+  "fieldMap": {
+    "stem": [
+      "stem",
+      "title",
+      "question",
+      "content"
+    ],
+    "answer": [
+      "correctAnswer",
+      "answer",
+      "rightAnswer",
+      "isRight"
+    ],
+    "options": [
+      "options",
+      "optiona",
+      "choiceList"
+    ],
+    "kind": [
+      "kind_dictText",
+      "questionType",
+      "type",
+      "typeName"
+    ],
+    "kindNote": "填空题位数看 tiankongsize；私有数字码不可全局硬编码"
+  },
+  "cadence": {
+    "heartbeatSeconds": null,
+    "incrementSeconds": null,
+    "backoffMs": [
+      1000,
+      2000,
+      4000
+    ],
+    "maxConcurrent": 1,
+    "knownTraps": [
+      "**公开资料推来的端点路径实测 404**（mooc1-api 那套已废弃，现行是 mooc1 / mooc2-ans / mobilelearn / stat2-ans 四域分工）",
+      "**返回 HTML 不是 JSON**：courselistdata / studentcourse / studentstudyAjax / studentstudycourselist 全是 HTML 片段，关键 id 藏在 hidden input 里（name=courseId / clazzId / curPersonId）",
+      "**进答题页前有超星自研滑块验证码**：captcha.chaoxing.com 的 cx_imageMargin 拼图滑块（showCXCaptcha()），验证通过才写 #captchavalidate 并继续。**人机验证不绕过**",
+      "**examnotes 不带 reset 会被路由到已交卷详情页**；带 &reset=true 才到重考确认页，而重考确认会先调 reVersionReTest 重置记录",
+      "**交卷是 POST 表单不是 JSON**：body 是 #submitTest 表单序列化 + 一组签名参数（_csign/_signcode/_signc/_signe/_signk/_cxcid/_cxtime/_signt）",
+      "**考后不允许看卷**：/exam/lookPaper 返回 [3004]『本试卷考后不允许查看』—— 平台权限控制，不要绕过",
+      "**考试 id 与考生记录 id 是两个不同的数**：examId / examAnswerId / paperId 是三个不同的数",
+      "章节树里 knowledgeId 是 toOld() 的**第二个**参数，别把 courseid 当 knowledgeId 用",
+      "章节跳转是两步：先 mooc1/mycourse/transfer?moocId=..&refer=..，落到 /mycourse/studentstudy?chapterId=..",
+      "**getpoints 的响应头是 text/html 但内容其实是 JSON** —— 别信 Content-Type，信内容",
+      "考试页有一整套监考开关：webSnapshotMonitor / electronSnapshotMonitor / needFaceRecognition / forbidMultiterminal / checkSecondDeviceLive / pcExamClientSign —— 抓包时先看清这些字段",
+      "提交前 submitValidate 只在 /work/validate 返回 status 2/3 时才继续",
+      "UEditor iframe 需 editor.sync()",
+      "提交后有确认弹窗 #popok",
+      "登录表单是表单编码（不是 JSON），字段 fid=-1 & uname & password(base64) & refer & t=true",
+      "实测课程作业列表为 0/0，但存在已完成的考试记录",
+      "**滑块在重置记录之前**：验证码没过 = 成绩与重考次数都原封不动（回读『已重考0次』可证），所以卡在人机验证上是安全的，不必为『怕重置』而不敢做",
+      "**重考会覆盖上一次成绩**：教师设置『取最后一次考试成绩为最终成绩』，重考交卷后新成绩直接顶掉旧成绩 —— 想留底必须先回读存档",
+      "**addChoice 是开关式的**：点已选中的选项会把它取消（先 removeClass 再 addClass）—— 想『改成 B』必须先点掉旧选项，否则会变成 AB 两个都选",
+      "**答案不在 radio 上**：超星用 div/span 伪装选项，DOM 里根本没有 input[type=radio]；span.num_option 的 check_answer 类 + #answer{qid} 隐藏域才是真状态",
+      "**翻下一题是整页跳转**（getTheNextQuestion=1&start=N），不是前端路由 —— 脚本必须等导航完成，page.evaluate 会在导航瞬间抛『Execution context was destroyed』",
+      "**同一时刻 DOM 里只有当前题的 #submitTest**：题面是服务端渲染的，要拿全卷必须逐题翻页",
+      "**交卷后不能再回看试卷**：/exam/lookPaper 返回『本试卷考后不允许查看』[3004] —— 答案表必须在交卷前自己留档",
+      "**视频进度上报端点找到了**：GET /mooc-ans/multimedia/log/a/{cpi}/{dtoken}?…&playingTime=…&duration=…&enc=… —— **起播立刻报一次（playingTime=0），之后每 60 秒报一次**（实测起播后约每 60 秒一次）。**enc 每次调用都变**（页面 JS 生成的签名），dtoken 来自 /ananas/status/{objectId} —— 所以**别自己拼这个 URL**，让页面自己发",
+      "**播放期间平台在做跟学习无关的两件事**：请求里带 **videoFaceCaptureEnc**（人脸采集），同时打 robot-lc 的数智人互动接口 —— 这是监考/防作弊的一部分，**不绕过**",
+      "**页面文字被混淆**：成绩页等页面的数字在 DOM 里是 18bd4d14 这种十六进制串，脚本读 innerText 只能拿到乱码 —— 要回读就找接口，别读 DOM",
+      "**isdrag 是状态机**：3=起播、0=常规心跳、**4=播放结束（收尾）**（2026-12-24 真播到结尾实测）；1 大概率是拖动/seek，未实测 —— 判断「是不是收尾」看这个 flag，不看端点",
+      "**回读位在服务端渲染的 mArg 里，不在 DOM**：页面上的数字是运行时混淆的（DOM 里是 18bd4d14 这种十六进制串），读 DOM 只能拿到乱码 —— 真正的逐视频已看时长在 /mooc-ans/knowledge/cards 返回的 mArg.attachments[].playTime（毫秒，明文）",
+      "**cards 页面要加 &_dc= 防缓存**：不加会读到旧值（实测可能连续读到旧值）",
+      "**playTime 不是单调的累计已看，是「当前播放位置」**：新会话从 0 起播会把它归零；服务器约每 2 分钟才回写一次，所以读回值天然滞后一个回写窗口（实测读回值明显滞后于上报）",
+      "**平台会续播**：起播上报的 playingTime 可能不是 0（实测可能从非 0 位置继续）—— 「起播 = 0」不能当规律",
+      "**isPassed 的通过线在 90% 附近**：实测略低于 100% 也可能判 isPassed=true",
+      "**没有独立的收尾端点**：播完就是同一条 log/a 上报，靠 isdrag=4 区分；结尾瞬间除它以外没有任何新接口调用（CDP 全量抓包 + 播放器 iframe 资源计时双重核查）",
+      "**心跳间隔是墙钟 60 秒，倍速只放大位置增量**：实测 2 倍速时心跳仍是每 60.0~60.3 秒一次，但 playingTime 每次 +120 秒 —— 倍速改的是进度斜率，不是心跳节奏；rt 参数在 1 倍速和 2 倍速下都是 0.9，不是倍速标记",
+      "**playTime 的回写滞后约 2 分钟**：播完时读回值仍可能滞后，再等约 120 秒才收敛到 100%—— 回读不能当即时裁决信号",
+      "**顶层页面每 30 秒打一次 detect.chaoxing.com/api/monitor**：那是监考/环境检测 SDK，与学习进度无关，别当成进度接口"
+    ]
+  },
+  "video": {
+    "statusEndpoint": "https://mooc1.chaoxing.com/mooc-ans/multimedia/log/a/{{cpi}}/{{dtoken}}",
+    "readEndpoint": "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/studentcourse?courseid={{courseId}}&clazzid={{classId}}&cpi={{cpi}}&ut=s",
+    "mode": "起播报一次（isdrag=3）→ 每 60 秒一次心跳（isdrag=0）→ 播完再报一次收尾（isdrag=4，playingTime=总时长）；playingTime = 真实播放位置（秒）",
+    "intervalSeconds": 60,
+    "incrementSeconds": null,
+    "verified": true,
+    "note": "2026-12-24 实测（上报侧）：先真播 75 秒抓节奏（起播 +2.2s playingTime=0 与 +62.3s playingTime=59，间隔 60 秒），再**真播到结尾**（2042s 内容，2 倍速，995s 墙钟）—— 共 18 次上报，**全部同一端点**。**isdrag 状态机：3=起播 / 0=心跳 / 4=播完收尾**；收尾那条 playingTime=2042 恰等于总时长，与心跳的参数差异只有 playingTime/isdrag/enc/_t，响应一模一样。**没有独立的收尾端点**（结尾瞬间无其他接口调用，CDP 全量抓包 + iframe 资源计时双重核查）。**回读侧**：逐视频已看时长在 /mooc-ans/knowledge/cards 返回的 **mArg.attachments[].playTime**（毫秒，明文）—— 实测同一课程的多个附件中，多数视频 playTime 恰好等于总时长，略低于 100% 仍可能判 isPassed=true，文档为 0；**playTime 是本次会话的播放位置不是累计已看**，新会话从 0 起播会归零，服务器约每 2 分钟回写一次，**读回滞后一个回写窗口**（播完时读回值仍可能滞后，再等一段时间才收敛到 100%），要加 &_dc= 防缓存。平台**会续播**（实测起播可能从非 0 位置继续）。**未验证**：1.5 / 4 倍速的上报差异（只测了 1.0x 与 2.0x）、服务端是否后写覆盖。",
+    "readbackEndpoint": "https://mooc1.chaoxing.com/mooc-ans/knowledge/cards?clazzid={{classId}}&courseid={{courseId}}&knowledgeid={{knowledgeId}}&num=0&ut=s&cpi={{cpi}}&mooc2=1&isMicroCourse=false&editorPreview=0",
+    "readbackField": "mArg.attachments[].playTime",
+    "readbackUnit": "毫秒",
+    "readbackLagSeconds": 120,
+    "resumeSupported": true,
+    "intervalNote": "心跳是**墙钟**节拍器：1 倍速与 2 倍速下实测间隔都是 60.0~60.3 秒，倍速只放大 playingTime 增量（1x:+60s / 2x:+120s）",
+    "isdragMap": {
+      "0": "常规心跳",
+      "3": "起播",
+      "4": "播放结束（收尾）"
+    },
+    "endReport": {
+      "flag": "isdrag=4",
+      "sameEndpoint": true,
+      "playingTimeEqualsDuration": true,
+      "extraParams": [],
+      "observedAt": "2026-12-24 真播到结尾（2 倍速），距上一条心跳约 31s"
+    },
+    "speedObserved": {
+      "1.0x": {
+        "wallIntervalSeconds": 60,
+        "positionDeltaSeconds": 60
+      },
+      "2.0x": {
+        "wallIntervalSeconds": 60,
+        "positionDeltaSeconds": 120,
+        "note": "平台卡片属性 doublespeed=1，播放器原生支持"
+      }
+    },
+    "readbackParser": "mArg",
+    "readbackReferer": "https://mooc1.chaoxing.com/mycourse/studentstudy?chapterId={{knowledgeId}}&courseId={{courseId}}&clazzid={{classId}}&cpi={{cpi}}",
+    "readbackVars": [
+      "courseId",
+      "classId",
+      "knowledgeId",
+      "cpi"
+    ]
+  }
+}

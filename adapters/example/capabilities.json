@@ -1,0 +1,30 @@
+{
+  "id": "example",
+  "name": "范例平台（校级学习系统）",
+  "homepage": "https://portal.example.edu/students",
+  "level": "L3",
+  "caps": {
+    "login": true,
+    "scan-login": false,
+    "captcha": false,
+    "bank-fetch": true,
+    "write-back": true,
+    "grade-feedback": true,
+    "progress-read": true,
+    "progress-write": true,
+    "exam-read": true,
+    "certificate": true
+  },
+  "notes": [
+    "鉴权：localStorage pro__Access-Token（JSON 包装取 .value）+ x-access-token + tenant-id: 0",
+    "题库：GET /questions/queryListByType?ids=<typeId>&startNum=1&endNum=<总数>，一次拉全勿分页",
+    "章节练习：queryCourseQuestionRelaByMainId 必须传视频节点 key（传章节 key 返回空数组）",
+    "判分反馈：getById 的 q=答对数 / unCorrect=答错数；Δq=0 且 Δu=0 不可下结论（可能是限流）",
+    "提交答案 submitAnswer 有服务端限流，必须退避重试",
+    "视频：前端只在整数秒为 10 倍数时上报 finishRate，增量 10 秒，且服务端为后写覆盖",
+    "视频收尾：播完静默 2.5s -> 回读服务端实际值 -> 逐级 +10 补齐 -> finish -> 回读复核",
+    "考试：键=考生记录 id、值=选项字母；提交按钮文字是「提 交」（antd 插空格）",
+    "考试：逐题真实点击 radio + 平台自身提交按钮可出分；批量构造字典不可靠",
+    "证书：GET /jcedutec/h5/queryCertificate -> cert 路径；图片在 api/jeecg-boot/temp/<file>"
+  ]
+}

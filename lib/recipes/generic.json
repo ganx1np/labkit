@@ -1,0 +1,59 @@
+{
+  "id": "generic",
+  "name": "通用回落（DOM 抽取 + 抓包记录）",
+  "family": "generic",
+  "confidence": "low",
+  "verifiedAt": "2026-12-22",
+  "note": "没有匹配配方时的兜底：能抽题面就够用，同时生成配方草稿。",
+  "evidence": {
+    "hosts": [],
+    "hostSuffixes": [],
+    "pathPrefixes": [],
+    "storageKeys": [],
+    "globals": [],
+    "headers": {}
+  },
+  "auth": {
+    "mode": "unknown",
+    "captcha": "未知",
+    "cookieScope": ""
+  },
+  "endpoints": {},
+  "fieldMap": {
+    "stem": [
+      "stem",
+      "title",
+      "question",
+      "content"
+    ],
+    "answer": [],
+    "options": [
+      "options"
+    ],
+    "kind": [
+      "kind_dictText",
+      "questionType"
+    ]
+  },
+  "cadence": {
+    "heartbeatSeconds": null,
+    "incrementSeconds": null,
+    "backoffMs": [
+      1000
+    ],
+    "maxConcurrent": 1,
+    "knownTraps": []
+  },
+  "video": {
+    "statusEndpoint": "",
+    "mode": "未验证",
+    "verified": false,
+    "reverify": {
+      "status": "notApplicable",
+      "condition": "兜底配方，没有具体平台可打",
+      "steps": [],
+      "evidence": "不适用",
+      "onVerified": "匹配到真实平台后，用真实配方替换本兜底配方"
+    }
+  }
+}

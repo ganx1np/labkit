@@ -1,0 +1,191 @@
+{
+  "_note": "自造演示题库，用于验证本地检索链路与四种题型；真实题库请用 --bank 指向本地导出的文件。格式见 docs/BANK-SCHEMA.md",
+  "questions": [
+    {
+      "id": "demo-1",
+      "kind": "single",
+      "stem": "在密闭空间内作业时，首要的安全原则是？",
+      "correctAnswer": "B",
+      "options": [
+        "加快作业速度尽快完成",
+        "先通风检测再进入并全程监护",
+        "降低照明以节省电量",
+        "由一人独自进入即可"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-2",
+      "kind": "single",
+      "stem": "电气设备着火时，首先应该？",
+      "correctAnswer": "A",
+      "options": [
+        "切断电源",
+        "用水扑救",
+        "用手直接拉扯电线",
+        "继续工作"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-3",
+      "kind": "single",
+      "stem": "化学品溅到皮肤上，冲洗的第一原则是？",
+      "correctAnswer": "C",
+      "options": [
+        "先用纸巾擦干",
+        "立即涂抹不明药膏",
+        "立即用大量清水持续冲洗",
+        "等待其自行吸收"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-4",
+      "kind": "single",
+      "stem": "灭火器压力表指针指向绿色区域表示？",
+      "correctAnswer": "D",
+      "options": [
+        "压力过低不可用",
+        "压力过高危险",
+        "已经失效",
+        "压力正常可以使用"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-5",
+      "kind": "single",
+      "stem": "实验室内发生火灾时，疏散的正确做法是？",
+      "correctAnswer": "A",
+      "options": [
+        "用湿毛巾捂住口鼻低姿沿安全通道撤离",
+        "乘坐电梯快速下楼",
+        "跳楼逃生",
+        "躲在实验台下等待"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-6",
+      "kind": "single",
+      "stem": "心肺复苏中，成人胸外按压的频率应约为？",
+      "correctAnswer": "B",
+      "options": [
+        "每分钟 30 次",
+        "每分钟 100 到 120 次",
+        "每分钟 200 次",
+        "越快越好"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-7",
+      "kind": "single",
+      "stem": "实验室安全标志中，黄色三角通常表示？",
+      "correctAnswer": "C",
+      "options": [
+        "禁止事项",
+        "必须遵守",
+        "警告注意危险",
+        "安全提示"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-8",
+      "kind": "single",
+      "stem": "危险化学品废弃物正确的处置方式是？",
+      "correctAnswer": "A",
+      "options": [
+        "分类收集并交由有资质单位处置",
+        "倒入下水道冲走",
+        "混入生活垃圾",
+        "随意倾倒"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-9",
+      "kind": "single",
+      "stem": "使用气瓶时，正确的做法是？",
+      "correctAnswer": "D",
+      "options": [
+        "靠近明火加热",
+        "用油枪焊接瓶体",
+        "把瓶倒置使用",
+        "远离热源并保持瓶体直立固定"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-10",
+      "kind": "single",
+      "stem": "发现同学违章操作且劝阻无效，正确做法是？",
+      "correctAnswer": "B",
+      "options": [
+        "视而不见避免冲突",
+        "立即报告老师或安全员",
+        "拍照发到朋友圈",
+        "等出事后再说"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-11",
+      "kind": "multi",
+      "stem": "下列哪些属于实验室个人防护装备？",
+      "correctAnswer": "ABC",
+      "options": [
+        "护目镜",
+        "防护手套",
+        "实验服",
+        "拖鞋"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-12",
+      "kind": "multi",
+      "stem": "实验室发生火灾时，正确的做法包括哪些？",
+      "correctAnswer": "AC",
+      "options": [
+        "用湿毛巾捂住口鼻低姿撤离",
+        "乘坐电梯快速下楼",
+        "切断电源与气源",
+        "躲进实验台下等待"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-13",
+      "kind": "judge",
+      "stem": "进入实验室必须佩戴护目镜。",
+      "correctAnswer": "正确",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-14",
+      "kind": "judge",
+      "stem": "实验室内可以随意倾倒废液。",
+      "correctAnswer": "错误",
+      "options": [
+        "对",
+        "错"
+      ],
+      "source": "演示题库"
+    },
+    {
+      "id": "demo-15",
+      "kind": "blank",
+      "stem": "电气设备着火时应首先____电源。",
+      "correctAnswer": "切断",
+      "options": [],
+      "source": "演示题库"
+    }
+  ]
+}

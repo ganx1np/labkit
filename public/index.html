@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>classcope local port</title>
+<style>
+body{font:14px/1.75 ui-monospace,Consolas,"Courier New",monospace;max-width:860px;margin:44px auto;padding:0 18px;color:#1b1b1f;background:#fbfbfd}
+h1{font-size:21px;margin-bottom:4px}h2{font-size:14px;margin:26px 0 8px;color:#41414b}
+code{background:#eeeef2;padding:2px 6px;border-radius:4px}
+pre{background:#14141a;color:#e7e7ef;padding:12px 14px;border-radius:8px;overflow:auto}
+.tag{display:inline-block;background:#e7f5ec;color:#186b3f;border-radius:999px;padding:2px 10px;font-size:12px;margin-left:8px}
+.tag.off{background:#f2f2f4;color:#666}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+td,th{border-bottom:1px solid #e8e8ee;padding:6px 8px;text-align:left;vertical-align:top}
+</style></head><body>
+<h1>classcope 本地端口 <span class="tag" id="enginetag">…</span></h1>
+<div id="meta"></div>
+<h2>1 · POST /answer　核心：给一道题，拿答案 + 置信度 + 依据</h2>
+<pre>curl -X POST http://127.0.0.1:PORT/answer -H "content-type: application/json" -d "{\"stem\":\"题干\",\"options\":[\"选项A\",\"选项B\"]}"</pre>
+<h2>2 · POST /engine　切换引擎 / 注入你自己的 Key</h2>
+<pre>curl -X POST http://127.0.0.1:PORT/engine -H "content-type: application/json" -d "{\"mode\":\"hybrid\",\"baseUrl\":\"https://your-endpoint/v1\",\"apiKey\":\"sk-xxx\",\"model\":\"your-model\"}"</pre>
+<p>Key 只存在本进程内存中：不落盘、不写日志、不在任何响应里回显。</p>
+<h2>3 · POST /v1/chat/completions　把本机当模型网关</h2>
+<p>任何兼容 OpenAI 的工具把 base_url 指到 <code>http://127.0.0.1:PORT/v1</code> 即可。</p>
+<h2>4 · GET /health</h2>
+<pre>curl http://127.0.0.1:PORT/health</pre>
+<h2>三种引擎</h2>
+<table>
+<tr><th>mode</th><th>是否需要 AI</th><th>行为</th></tr>
+<tr><td>lookup</td><td>否</td><td>纯本地检索：题面指纹 → 归一化题干 → bigram 相似度，逐级降级</td></tr>
+<tr><td>byok</td><td>是（你自己的 Key）</td><td>调 OpenAI 兼容端点；输出必须带 confidence 与 evidence</td></tr>
+<tr><td>hybrid</td><td>按需</td><td>本地先查（命中即返回，省 token 且稳定），未命中再问模型</td></tr>
+</table>
+<script>
+fetch("health").then(function(r){return r.json()}).then(function(j){
+  document.getElementById("enginetag").textContent = j.mode;
+  document.getElementById("meta").textContent = "题库 " + j.questions + " 题　|　AI " + (j.ai ? ("已配置 " + j.model) : "未配置（lookup 模式也能用）");
+}).catch(function(){});
+</script>
+</body></html>

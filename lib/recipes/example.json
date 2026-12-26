@@ -1,0 +1,123 @@
+{
+  "id": "example",
+  "name": "范例平台（校级智慧学习系统）",
+  "family": "jeecg-boot",
+  "confidence": "high",
+  "verifiedAt": "2026-12-22",
+  "note": "中性范例配方（由一次真实适配脱敏整理）：JeecgBoot 框架，baseURL 来自 window._CONFIG.domianURL。示例域名与路径为占位/通用框架路径，不含真实学校信息；换校时按 docs/RECIPE-CAPTURE.md 替换为你自己的抓包证据。",
+  "evidence": {
+    "hosts": [
+      "portal.example.edu"
+    ],
+    "hostSuffixes": [],
+    "pathPrefixes": [
+      "/api/jeecg-boot/",
+      "/jcedutec/",
+      "/questions/"
+    ],
+    "storageKeys": [
+      "pro__Access-Token"
+    ],
+    "globals": [
+      "_CONFIG.domianURL"
+    ],
+    "headers": {
+      "tenant-id": "0"
+    }
+  },
+  "auth": {
+    "mode": "password",
+    "loginUrl": "",
+    "captcha": "账号密码登录，无图形验证码",
+    "cookieScope": ""
+  },
+  "endpoints": {
+    "fetchBank": {
+      "method": "GET",
+      "path": "/api/jeecg-boot/questions/queryListByType?ids={{typeId}}&startNum=1&endNum={{total}}",
+      "expect": {
+        "listIn": [
+          "result",
+          "records",
+          "list"
+        ]
+      }
+    },
+    "submitAnswer": {
+      "method": "POST",
+      "path": "/api/jeecg-boot/jcedutec/courseSource/submitAnswer",
+      "expect": {
+        "okIn": [
+          "success",
+          "code"
+        ]
+      }
+    },
+    "readProgress": {
+      "method": "GET",
+      "path": "/api/jeecg-boot/jcedutec/courseSource/getById?id={{graphId}}&graphId={{graphId}}",
+      "expect": {
+        "okIn": [
+          "result"
+        ]
+      }
+    },
+    "readExam": {
+      "method": "GET",
+      "path": "/api/jeecg-boot/jcedutec/exam/myExamList?pageNo=1&pageSize=50",
+      "expect": {
+        "listIn": [
+          "result"
+        ]
+      }
+    }
+  },
+  "fieldMap": {
+    "stem": [
+      "stem",
+      "title",
+      "question"
+    ],
+    "answer": [
+      "correctAnswer",
+      "answer"
+    ],
+    "options": [
+      "optiona",
+      "optionb",
+      "optionc",
+      "optiond"
+    ],
+    "kind": [
+      "kind_dictText",
+      "questionType",
+      "type"
+    ],
+    "kindNote": "kind 是私有数字码（1=判断题），kind_dictText 才是题型名"
+  },
+  "cadence": {
+    "heartbeatSeconds": 10,
+    "incrementSeconds": 10,
+    "backoffMs": [
+      1000,
+      2000,
+      4000
+    ],
+    "maxConcurrent": 1,
+    "knownTraps": [
+      "分页会漏数据，必须 endNum 给足一次拉全",
+      "submitAnswer 有限流，被限流的响应不参与判分",
+      "Δq=0 且 Δu=0 不可下结论（无信号≠负信号）",
+      "视频上报只在整数秒为 10 倍数时发生，且服务端后写覆盖",
+      "提交按钮文字是「提 交」（antd 插空格）",
+      "考试提交键=考生记录 id，body 必须是扁平 map"
+    ]
+  },
+  "video": {
+    "statusEndpoint": "/api/jeecg-boot/jcedutec/courseSource/finishRate",
+    "finishEndpoint": "/api/jeecg-boot/jcedutec/courseSource/finish",
+    "mode": "固定增量 10 秒 + 后写覆盖",
+    "verified": true,
+    "note": "实测：rate=3/4 稳定；rate>=5 跳步断链；rate=8 每次推进 2.0s 不触发防快进护栏"
+  }
+}

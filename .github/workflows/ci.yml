@@ -1,0 +1,37 @@
+name: ci
+
+# 触发条件：推 main / 提 PR 都跑
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 只读权限：CI 不需要写仓库
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 测试套件在 18+ 全绿；
+        # 注意：CDP 相关命令（progress / capture）需要 Node >= 22 —— 全局 WebSocket 从 22 才有
+        node: ["18", "20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: 零运行时依赖（所以不需要 npm install）
+        run: node --version && echo "runtime dependencies = 0"
+      - name: 环境自检（离线，不碰任何平台）
+        run: node bin/classcope.mjs doctor --skip-network
+      - name: 平台能力矩阵
+        run: node bin/classcope.mjs probe
+      - name: 待复验清单完整性（新增 verified=false 必须写复验条件）
+        run: node bin/classcope.mjs reverify
+      - name: 契约测试（13 个文件 / 597 项断言）
+        run: npm test
